@@ -32,6 +32,8 @@ MAME's own Star Trek is louder than an ordinary cartridge: -17.7 dBFS rms over t
 
 - `test/run.sh` and `sim/test.sh` run the plugin on the kit's model of the console and in the simulator. With `ST_ROMS=path/to/startrek.zip` they play a game from a card with the ROMs on it, zipped, loose and at the top of the card. Without it they check only the missing-ROM message.
 - `compare.sh` and `trace.sh` check the board against MAME, frame by frame and instruction by instruction, for each of the three CPUs.
+- `compare.sh game` with `ST_DSW="95 33"` checks the board with the DIP switches changed (2 photon torpedoes, medium): the model gets them with `-dsw`, MAME through a cfg file, as if set in its menu.
+- `restart.c` checks the settings page's restart: the board started again with `st_init()` and new switches, after a game under way, is the same frame for frame as one switched on with them. `test/dips.sh` runs it, with `lib/dips`'s own test and the plugin on the kit's model of the console and the card.
 - `cart_host.c` runs the plugin's loop on the Mac and writes what the console shows next to the vectors it was made from (`-png`), and the lists' sound (`-wav`).
 - `soundcmp.sh` compares the sound with MAME's and measures how loud it is (`spanlevel.py`).
 - `armcount.sh` times the plugin's code on an Arm model at 150 MHz (`ARM_PY`: a Python with unicorn, capstone and pyelftools).

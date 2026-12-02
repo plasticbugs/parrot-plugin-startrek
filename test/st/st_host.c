@@ -2,7 +2,7 @@
 //
 //   st_host ROMDIR [-frames N] [-script FILE] [-dump FILE] [-trace FILE]
 //           [-utrace FILE] [-strace FILE] [-sndlog FILE] [-bot FROM -record FILE]
-//           [-wav FILE]
+//           [-wav FILE] [-dsw D3D2 D1D0]
 //
 // ROMDIR holds the set's files, unzipped (test/st/setup.sh makes one under
 // $TMPDIR). -dump writes the records stdump.lua writes in MAME; -trace,
@@ -13,7 +13,9 @@
 // pressed; dial, the spinner's move a frame, -128..127), from that frame on.
 // -bot plays from frame FROM on (two coins, start, then turns, fires and
 // moves in a fixed pattern), and -record writes what it pressed as a
-// script, for MAME to play the same.
+// script, for MAME to play the same. -dsw sets the DIP switches D3D2 and
+// D1D0 (hex, as MAME's ports read them; its defaults 8d 33) before the
+// board starts.
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -170,6 +172,10 @@ int main(int argc, char **argv) {
 		else if (!strcmp(argv[i], "-record")) record = fopen(argv[++i], "w");
 		else if (!strcmp(argv[i], "-bot")) botfrom = atoi(argv[++i]);
 		else if (!strcmp(argv[i], "-segs")) segs = fopen(argv[++i], "wb");
+		else if (!strcmp(argv[i], "-dsw") && i + 2 < argc) {
+			st_in.d3d2 = (uint8_t)strtoul(argv[++i], NULL, 16);
+			st_in.d1d0 = (uint8_t)strtoul(argv[++i], NULL, 16);
+		}
 		else { fprintf(stderr, "st_host: what is %s?\n", argv[i]); return 2; }
 	}
 	load(dir, "1873.cpu-u25", maincpu, 0x800);

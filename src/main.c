@@ -34,6 +34,11 @@
 // (the left one) impulse, Y (the top one) warp, and up and down as the
 // stick. Keypad * or #, or -, is a coin; keypad 1 or + starts one player,
 // keypad 2 two.
+//
+// Keypad 3 (or a USB pad's Home) opens the settings page: the board's DIP
+// switches by MAME's names (lib/dips, startrek_dips.h), kept in
+// startrek.dip next to the set. A change starts the board again, as at
+// power on.
 #include <stdio.h>
 #include <string.h>
 
@@ -53,6 +58,8 @@ static inline void watchdog_update(void) {}
 #include "gbkernel.h"
 #include "handoff.h"
 #include "vdp.h"
+#include "dips/dipscard.h"
+#include "startrek_dips.h"
 #include "st.h"
 #include "stcard.h"
 #include "stcv.h"
@@ -75,6 +82,11 @@ static uint8_t *scratch;                    // room before the game: a message's
 static size_t scratch_n;
 
 #define CANVAS      (*(canvas_t *)(void *)scratch)
+#define FS_ROOM     ((sizeof(fs_t) + 7) & ~(size_t)7)  // the card's state at the scratch's start, its reads after it
+
+static dips_t dips;                         // the settings page and the board's switches
+static char dips_dir[FS_LNAME];
+static const char *dips_at;                 // the set's folder: startrek.dip goes there
 
 // ---- the console ---------------------------------------------------------------------
 static void tasks(void) {
@@ -156,21 +168,13 @@ static void card_tick(void) {
 // MAME's coin flip-flop only counts a press that follows a release it has
 // seen, and at power on it has seen none, so the first coin would be lost
 // (the arcade's switch has been up since power on): the coin switch goes
-// down and up once at the start, before the game looks at it.
-static void controls(void) {
-    uint8_t joy, fire, lines;
-    cvf_input(&joy, &fire, &lines);                     // low = pressed
-    const int key = cvin_decode_key(lines);
-    uint32_t dirs = 0, buttons = 0;
-    int lx = 0;
-    gamepad_t p;
-    if (cvusb_pad(0, &p)) {
-        buttons = p.buttons;
-        dirs = buttons & (GP_UP | GP_DOWN | GP_LEFT | GP_RIGHT);       // the d-pad (the stick is the spinner's)
-        lx = p.lx;
-        if (p.ly > 1024) dirs |= GP_UP;
-        if (p.ly < -1024) dirs |= GP_DOWN;
-    }
+// down and up once at the start, before the game looks at it (and again
+// when the settings page starts the board again: primed = 0).
+// (Keypad 3 and Home are the settings page's: game_list.)
+static bool coin_held;
+static int coins_owed, coin_down, coin_up, primed;
+
+static void controls(uint8_t joy, uint8_t fire, int key, uint32_t dirs, uint32_t buttons, int lx) {
     const bool up = !(joy & 1) || (dirs & GP_UP), right = !(joy & 2) || (dirs & GP_RIGHT);
     const bool down = !(joy & 4) || (dirs & GP_DOWN), left = !(joy & 8) || (dirs & GP_LEFT);
     const bool phasers = !(fire & 1) || (buttons & GP_SOUTH);
@@ -197,8 +201,6 @@ static void controls(void) {
     }
     st_in.dial = (int8_t)spin;
 
-    static bool coin_held;
-    static int coins_owed, coin_down, coin_up, primed;
     bool coin_switch;
     if (primed < 4) {                       // the first press and release, before anything (see above)
         coin_switch = primed < 2;
@@ -226,11 +228,81 @@ static void controls(void) {
 // ---- the game ------------------------------------------------------------------------
 static uint32_t published, frames_at_start, us_max, pics_at_note;
 
+// ---- the settings page (lib/dips's dips_frame()) ---------------------------------------
+// The board stops while it's up. The page is a message: drawn on the canvas
+// in the scratch, where the card's state was at the start, and the next
+// picture of the game replaces it.
+static void page_text(void *ctx, int col, int row, const char *s, uint8_t colour) {
+    canvas_text((canvas_t *)ctx, col * 8, row * 8, s, colour, 1);
+}
+
+static void page_open(void *ctx) { (void)ctx; }
+
+static void page_list(void *ctx) {
+    (void)ctx;
+    if (dips.dirty) {
+        canvas_init(&CANVAS);
+        dips_draw(&dips, page_text, &CANVAS);
+        stcv_canvas(&enc, &CANVAS.px[0][0]);
+    }
+    stcv_sound_pcm(&enc, NULL, 0);
+    list_len = stcv_tv_frame(&enc, list);
+    while (!cvf_publish(list, list_len)) tasks();
+    published++;
+    tasks();
+}
+
+// the page closed. Changed: startrek.dip written (the card mounted again:
+// the page's canvas was over its state), and the board at power on with
+// the switches (st_init keeps the ROMs where stroms put them), the coin
+// switch primed again for MAME's flip-flop. Either way the lists' count
+// starts again.
+static void page_back(void *ctx, bool changed) {
+    (void)ctx;
+    if (changed) {
+        fs_t *fs = (fs_t *)(void *)scratch;
+        dips.saved = false;
+        if (fs_mount(fs, cvsd_read) == FS_OK) {
+            fs_set_writer(fs, cvsd_write);
+            dips.saved = dips_save(&dips, fs, dips_at, scratch + FS_ROOM);
+        }
+        st_in.d3d2 = dips_port(&dips, 0, st_in.d3d2);
+        st_in.d1d0 = dips_port(&dips, 1, st_in.d1d0);
+        coin_held = false;
+        coins_owed = coin_down = coin_up = primed = 0;
+        st_init(&roms);
+        strun_start(&run, &enc);
+    }
+    frames_at_start = cvf_frames();
+    published = 0;
+}
+
+static const dips_calls_t page_calls = {page_open, page_list, page_back};
+
 // one list: the controls, the board for the list's time, the list made,
-// then handed over as soon as core 1 takes it
+// then handed over as soon as core 1 takes it (or, keypad 3 or a pad's
+// Home, the settings page's list)
 static void game_list(void) {
     uint32_t t0 = time_us_32();
-    controls();
+    uint8_t joy, fire, lines;
+    cvf_input(&joy, &fire, &lines);                     // low = pressed
+    const int key = cvin_decode_key(lines);
+    uint32_t dirs = 0, buttons = 0;
+    int lx = 0;
+    gamepad_t p;
+    if (cvusb_pad(0, &p)) {
+        buttons = p.buttons;
+        dirs = buttons & (GP_UP | GP_DOWN | GP_LEFT | GP_RIGHT);       // the d-pad (the stick is the spinner's)
+        lx = p.lx;
+        if (p.ly > 1024) dirs |= GP_UP;
+        if (p.ly < -1024) dirs |= GP_DOWN;
+    }
+    const unsigned page = dips_keys(!(joy & 1) || (dirs & GP_UP), !(joy & 4) || (dirs & GP_DOWN),
+                                    !(joy & 8) || (dirs & GP_LEFT), !(joy & 2) || (dirs & GP_RIGHT),
+                                    (fire & 3) != 3 || (buttons & (GP_SOUTH | GP_EAST | GP_WEST | GP_NORTH)), key, -1,
+                                    buttons & GP_HOME);
+    if (!dips_frame(&dips, page, NULL, NULL, NULL, &page_calls, NULL)) return;
+    controls(joy, fire, key, dirs, buttons, lx);
     list_len = strun_list(&run, list);
     uint32_t us = time_us_32() - t0;
     if (us > us_max) us_max = us;
@@ -275,7 +347,7 @@ int main(void) {
     // the card's state and its reads in the scratch (no message is drawn
     // until they are done with: fail() draws over them)
     fs_t *fs = (fs_t *)(void *)scratch;
-    size_t fs_room = (sizeof(fs_t) + 7) & ~(size_t)7;
+    size_t fs_room = FS_ROOM;
     if (fs_mount(fs, cvsd_read) != FS_OK) fail("NO FAT OR EXFAT ON THE CARD", NULL, NULL, GAME ": card didn't mount");
     cvd_stage(2);
     watchdog_enable(WATCHDOG_MS, true);
@@ -312,6 +384,13 @@ int main(void) {
     stroms_roms(&roms);
     st_in.d3d2 = ST_D3D2;                   // MAME's defaults
     st_in.d1d0 = ST_D1D0;
+    // the settings, from startrek.dip next to the set if it's there
+    dips_init(&dips, &startrek_dips);
+    dips_at = dips_folder(fs, STCARD_HOME, dips_dir);
+    if (dips_load(&dips, fs, dips_at, buf)) {
+        st_in.d3d2 = dips_port(&dips, 0, st_in.d3d2);
+        st_in.d1d0 = dips_port(&dips, 1, st_in.d1d0);
+    }
     st_init(&roms);
     strun_start(&run, &enc);
     cvd_stage(4);

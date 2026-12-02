@@ -20,6 +20,7 @@ On the ColecoVision controller:
 - The right fire button fires a photon torpedo.
 - Keypad * or # adds a coin.
 - Keypad 1 starts a one-player game, and keypad 2 a two-player game.
+- Keypad 3 opens the settings page.
 - RESET on the console goes back to the menu, and so does holding both fire buttons and \* for 2 seconds (Select and Start on a USB pad).
 
 On a USB pad, through a powered hub:
@@ -28,6 +29,9 @@ On a USB pad, through a powered hub:
 - Up and down on the D-pad are impulse and warp.
 - A fires phasers, B a photon torpedo, X is impulse and Y is warp.
 - Minus adds a coin, and plus starts a one-player game.
+- Home opens the settings page.
+
+The settings page has the arcade's DIP switches: the demo sounds, the photon torpedoes, the difficulty, the bonus life and the coins. A change starts the game again and is kept in `startrek.dip` next to the set, with cart firmware 1.14 or later.
 
 The arcade game turns the ship with a spinner. Holding the joystick turns slowly at first, then at full speed after a third of a second.
 
@@ -72,7 +76,9 @@ same tools GitHub uses to build each release.
 
 `CART-README.md` is the text the cart shows on the plugin's page.
 `test/st/README.md` explains how the picture and sound are made, and the
-tests against MAME. The rest of this repository is the Parrot Cart starter
+tests against MAME. `ST_ROMS=path/to/startrek.zip test/dips.sh` tests the
+settings page on a Mac (with MAME's real kernel too when `MAME_ROMPATH`
+has the ColecoVision BIOS). The rest of this repository is the Parrot Cart starter
 kit, and `docs/` is its manual.
 
 ## License

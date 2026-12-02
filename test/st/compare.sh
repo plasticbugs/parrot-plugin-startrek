@@ -9,7 +9,9 @@
 #            the same script
 #
 # MAME runs headless. Everything goes under $TMPDIR (ST_WORK). ST_ROMS is
-# the startrek.zip to use.
+# the startrek.zip to use. ST_DSW="95 33" sets the DIP switches (D3D2 D1D0
+# in hex, as MAME's ports read them; its defaults 8d 33): the model gets
+# them with -dsw, MAME through a cfg file (mamerun.sh).
 set -e
 here=$(cd "$(dirname "$0")" && pwd)
 src=$(cd "$here/../../src" && pwd)
@@ -25,10 +27,12 @@ out="$work/compare-$name"
 rm -rf "${out:?}"; mkdir -p "$out"
 cc -O2 -Wall -I"$src" -o "$out/st_host" "$here/st_host.c" "$src/st.c" "$src/stz80.c" "$src/st48usb.c" "$src/st48sp.c"
 if [ "$name" = game ]; then
-    "$out/st_host" "$set_dir" -frames "$frames" -bot 1 -record "$out/script.txt" 2>/dev/null
+    # shellcheck disable=SC2086
+    "$out/st_host" "$set_dir" -frames "$frames" -bot 1 -record "$out/script.txt" ${ST_DSW:+-dsw $ST_DSW} 2>/dev/null
 else
     : > "$out/script.txt"
 fi
-"$out/st_host" "$set_dir" -frames "$frames" -script "$out/script.txt" -dump "$out/model.dump"
+# shellcheck disable=SC2086
+"$out/st_host" "$set_dir" -frames "$frames" -script "$out/script.txt" -dump "$out/model.dump" ${ST_DSW:+-dsw $ST_DSW}
 "$here/mamerun.sh" "$out" "$out/script.txt" "$frames" 400
 python3 -I "$here/cmpdump.py" "$out/mame.dump" "$out/model.dump"

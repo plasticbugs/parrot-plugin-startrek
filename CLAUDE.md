@@ -25,7 +25,11 @@ python3 .claude/skills/parrot-cart-plugin/scripts/check-release.py         # bef
 
 - `CMakeLists.txt`: the `cvcart_plugin()` line holds the ID, name,
   version, icon and README, and `cvcart_features()` the USB features.
-- `src/`: the plugin.
+- `src/`: the plugin. Keypad 3 (a pad's Home) opens the settings page:
+  `lib/dips` (its README), the table `src/startrek_dips.h` from
+  `tools/mkdips.py`, built by `src/stdips.c` with `DIPS_NO_CREATE` (the
+  menu of firmware 1.14 makes `startrek.dip`). A change restarts the board
+  with `st_init()`. `test/dips.sh` tests it (needs `ST_ROMS`).
 - `sdk/`: a copy of the cart's SDK. Don't edit it, because
   `tools/update-sdk.sh` replaces it. Its `firmware/revc/sdk/README.md` and
   headers are the API reference.

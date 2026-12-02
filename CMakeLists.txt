@@ -23,7 +23,8 @@ set(CMAKE_C_COMPILER_LAUNCHER ${CMAKE_COMMAND} -E env SOURCE_DATE_EPOCH=${BUILD_
 set(CMAKE_CXX_COMPILER_LAUNCHER ${CMAKE_COMMAND} -E env SOURCE_DATE_EPOCH=${BUILD_EPOCH})
 
 set(EMU src/st.c src/stz80.c src/st48usb.c src/st48sp.c src/stsnd.c src/strun.c)
-set(CARD src/stcard.c src/stroms.c src/swzip.c)
+# src/stdips.c: lib/dips (the settings page, startrek.dip)
+set(CARD src/stcard.c src/stroms.c src/swzip.c src/stdips.c)
 add_executable(star_trek src/main.c src/stcv.c ${EMU} ${CARD} ${PARROTCART_SDK}/midihello/vdp.c)
 parrotcart_frames(star_trek)            # a whole picture every TV frame: the frame kernel
 target_include_directories(star_trek PRIVATE src ${PARROTCART_SDK}/sdplayer)
@@ -59,6 +60,6 @@ set_property(SOURCE ${usb_os} APPEND PROPERTY COMPILE_OPTIONS -Os)
 
 # The plugin (docs/plugin-rules.md): the ID is yours for good; the version
 # is the release's tag without its v.
-cvcart_plugin(star_trek ID parrotcart.startrek NAME "Star Trek" VERSION 0.1.7 BY "Parrot Cart"
+cvcart_plugin(star_trek ID parrotcart.startrek NAME "Star Trek" VERSION 0.1.8 BY "Parrot Cart"
               ICON src/icon.txt README CART-README.md FILE STARTREK.CVP
-              NEEDS /ARCADE/startrek.zip USES usb-host)
+              NEEDS /ARCADE/startrek.zip USES usb-host dips)
