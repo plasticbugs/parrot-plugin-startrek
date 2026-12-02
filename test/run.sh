@@ -47,7 +47,7 @@ fi
 # after it returns: they are cleared, so one run's script isn't the next's.)
 run() {
     run_one "$@"
-    unset PC_SCRIPT PC_END PC_CARD PC_OPEN PC_ID PC_NO_PSRAM PC_NO_LAUNCH
+    unset PC_SCRIPT PC_END PC_CARD PC_OPEN PC_ID PC_NO_PSRAM PC_NO_LAUNCH PC_NEED0 PC_NEED1 PC_NEED2 PC_NEED3
 }
 run_one() {
     name=$1; dir=$2; shift 2
@@ -57,12 +57,12 @@ run_one() {
     [ -d "$dir" ] || { echo "  (not here: $dir)"; return 0; }
     if ! "$kit/test/host/build.sh" "$dir" "$o/run" 2>"$o/build.log"; then
         echo "  the Mac build FAILED:"; sed 's/^/    /' "$o/build.log" | head -20; status=1
-        unset PC_SCRIPT PC_OPEN PC_CARD PC_NO_PSRAM PC_END; return 0
+        unset PC_SCRIPT PC_OPEN PC_CARD PC_NO_PSRAM PC_END PC_NEED0 PC_NEED1 PC_NEED2 PC_NEED3; return 0
     fi
     if grep -v '^ld: warning' "$o/build.log" | grep -q 'warning:'; then echo "  FAIL: warnings:"; grep 'warning:' "$o/build.log" | sed 's/^/    /' | head; status=1; fi
     PC_OUT=$o "$o/run" || status=1
     # (sh keeps a function's VAR=value prefixes set after it: not into the next run)
-    unset PC_SCRIPT PC_OPEN PC_CARD PC_NO_PSRAM PC_END
+    unset PC_SCRIPT PC_OPEN PC_CARD PC_NO_PSRAM PC_END PC_NEED0 PC_NEED1 PC_NEED2 PC_NEED3
     for want in "$@"; do
         grep -Eq -- "$want" "$o/log.txt" || { echo "  FAIL: nothing in $o/log.txt matches: $want"; status=1; }
     done
@@ -160,6 +160,33 @@ st_run() {
     fi
     [ $status = 0 ] && status=$was
 }
+# a card image from a folder TREE as it is: FAT32 in an MBR, 64 MB, as the
+# kit's tools/mkcard.sh makes one (tree_card TREE IMAGE.cdr)
+tree_card() {
+    rm -f "$2"
+    hdiutil create -quiet -srcfolder "$1" -volname PARROTCART -fs "MS-DOS FAT32" -layout MBRSPUD -size 64m -format UDTO -o "${2%.cdr}"
+}
+# The set the menu found (firmware 1.11, PC_NEED0) when it isn't Star
+# Trek's: the screen says how many files are missing, and the menu is told
+# it was the wrong one (cvsd_need_bad), so it asks for another next time
+if wanted star-trek-wrong; then
+    rm -rf "$out/tree-wrong"; mkdir -p "$out/tree-wrong/MAME"
+    python3 -I -c 'import sys, zipfile; zipfile.ZipFile(sys.argv[1], "w").writestr("readme.txt", "not a ROM")' "$out/tree-wrong/MAME/startrek.zip"
+    tree_card "$out/tree-wrong" "$out/card-wrong.cdr"
+    PC_CARD=$out/card-wrong.cdr PC_NEED0=/MAME/startrek.zip PC_END=1500 \
+        run star-trek-wrong "$kit/src" 'note "Star Trek: 28 ROMs missing"' 'cvsd_need_bad\(0\): /MAME/startrek.zip'
+fi
+# With STARTREK_ZIP=startrek.zip (the user's own set): the set where the
+# menu found it, in a folder of the user's own
+if wanted star-trek-need; then
+  if [ -z "${STARTREK_ZIP:-}" ]; then echo "star-trek-need: no STARTREK_ZIP, left out"; else
+    rm -rf "$out/tree-need"; mkdir -p "$out/tree-need/MAME/roms"
+    cp "$STARTREK_ZIP" "$out/tree-need/MAME/roms/startrek.zip"
+    tree_card "$out/tree-need" "$out/card-need.cdr"
+    PC_CARD=$out/card-need.cdr PC_NEED0=/MAME/roms/startrek.zip PC_END=3000 \
+        st_run star-trek-need "$kit/src" 'note "ST [0-9]+/s' 'back to the menu, its bottom line "ST'
+  fi
+fi
 if wanted star-trek-noroms; then
     st_card noroms none
     PC_END=1500 PC_CARD=$out/card-noroms.cdr \

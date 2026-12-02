@@ -1,9 +1,10 @@
 # Star Trek (STARTREK.CVP): Sega's 1982 vector arcade game on the
 # ColecoVision. The cart runs the arcade board (the main Z80, the Universal
 # Sound Board's 8035 and the speech board's 8035 with its SP0250: src/st.c,
-# from MAME 0.288) from your own ROMs on the card (/STARTREK), and
-# src/stcv.c draws its vectors on the console's screen and sends them, with
-# the sound, as the frame kernel's lists. RESET goes back to the menu.
+# from MAME 0.288) from your own ROMs on the card (NEEDS
+# /ARCADE/startrek.zip), and src/stcv.c draws its vectors on the console's
+# screen and sends them, with the sound, as the frame kernel's lists.
+# RESET goes back to the menu.
 #
 #   cmake -B build -G Ninja -DPICO_SDK_PATH=$HOME/pico-sdk
 #   ninja -C build                     -> build/STARTREK.CVP
@@ -58,6 +59,6 @@ set_property(SOURCE ${usb_os} APPEND PROPERTY COMPILE_OPTIONS -Os)
 
 # The plugin (docs/plugin-rules.md): the ID is yours for good; the version
 # is the release's tag without its v.
-cvcart_plugin(star_trek ID parrotcart.startrek NAME "Star Trek" VERSION 0.1.6 BY "Parrot Cart"
+cvcart_plugin(star_trek ID parrotcart.startrek NAME "Star Trek" VERSION 0.1.7 BY "Parrot Cart"
               ICON src/icon.txt README CART-README.md FILE STARTREK.CVP
-              HOME /STARTREK USES usb-host)
+              NEEDS /ARCADE/startrek.zip USES usb-host)

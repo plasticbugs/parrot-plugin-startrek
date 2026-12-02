@@ -5,7 +5,7 @@ This plugin lets Parrot Cart play Sega's 1982 Star Trek arcade game (Strategic O
 ## What goes on the card
 
 1. Copy `STARTREK.CVP` into the `/PLUGINS` folder.
-2. Make a folder named `/STARTREK` and put MAME's `startrek.zip` in it as it is, or the files from it loose. You can also put the zip in the card's top folder as `/STARTREK.ZIP`.
+2. Put MAME's `startrek.zip` anywhere on the card as it is, or the files from it loose. The cart looks for `/ARCADE/startrek.zip` first. If it isn't there, the cart asks you to pick it the first time and remembers where it is. For loose files, pick any one of them. Cart firmware older than 1.11 looks only in `/ARCADE` and `/STARTREK`, and at `/STARTREK.ZIP`.
 3. Start Star Trek from the menu.
 
 The plugin knows each ROM by its size and contents, so the file names don't matter. If a ROM is missing, the screen names it. Only MAME's `startrek` set works.
