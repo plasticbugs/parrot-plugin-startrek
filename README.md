@@ -53,7 +53,7 @@ You can find MAME at https://www.mamedev.org. The zip reader follows Mark Adler'
 
 The plugin is by Parrot Cart, and it's free. Its source is here: https://github.com/plasticbugs/parrot-plugin-startrek
 
-Star Trek is a trademark of its owner. This plugin isn't made or approved by them or by Sega. It doesn't include any game ROMs.
+Star Trek is a trademark of its owner. This plugin isn't made or approved by them. It doesn't include any game ROMs.
 
 ## Build it yourself
 
