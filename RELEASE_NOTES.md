@@ -1,6 +1,5 @@
-Changes since 0.1.7:
+Changes since 0.1.8:
 
-- Press 3 on the keypad, or Home on a USB pad, to open the game's settings: demo sounds, photon torpedoes, difficulty, bonus life and coins. They're the DIP switches of the arcade machine. A change starts the game again, as if you had switched it off and on.
-- The settings are saved in `startrek.dip` next to your MAME set. Saving them needs cart firmware 1.14 or later. With older firmware, a change lasts until you leave the game.
+- On a Collectorvision Phoenix, going back to the menu could leave a black screen for about 20 seconds. The menu comes back right away now. Update the cart to firmware 1.27 too, which has the same fix for the menu, ColecoVision and Movies.
 
-Source: https://github.com/plasticbugs/parrot-plugin-startrek/tree/v0.1.8
+Source: https://github.com/plasticbugs/parrot-plugin-startrek/tree/v0.1.9
