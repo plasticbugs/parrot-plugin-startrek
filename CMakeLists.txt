@@ -60,6 +60,6 @@ set_property(SOURCE ${usb_os} APPEND PROPERTY COMPILE_OPTIONS -Os)
 
 # The plugin (docs/plugin-rules.md): the ID is yours for good; the version
 # is the release's tag without its v.
-cvcart_plugin(star_trek ID parrotcart.startrek NAME "Star Trek" VERSION 0.1.8 BY "Parrot Cart"
+cvcart_plugin(star_trek ID parrotcart.startrek NAME "Star Trek" VERSION 0.1.9 BY "Parrot Cart"
               ICON src/icon.txt README CART-README.md FILE STARTREK.CVP
               NEEDS /ARCADE/startrek.zip USES usb-host dips)
